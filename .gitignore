@@ -1,9 +1,24 @@
+
+# Data files
 data/
+
+# Trained models
 models/*.pkl
+
+# Environment variables and secrets
 .env
 *.env
 secrets*
+
+# Python virtual environment
 .venv/
+
+# Python cache
 __pycache__/
+*.py[cod]
+
+# Jupyter Notebook
 .ipynb_checkpoints/
+
+# macOS system files
 .DS_Store
