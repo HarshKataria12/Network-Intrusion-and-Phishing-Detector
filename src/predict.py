@@ -1,9 +1,9 @@
-"""Load the saved model and score one URL. Used by the notebook and by the Streamlit app."""
+"""Load a saved model and score one URL. Used by the notebook, the scripts and the Streamlit app."""
 from pathlib import Path
 
 import numpy as np
 
-from src.features import url_features
+from src.features import url_features_v2          # superset of the old features, so v1 and v2 models both work
 
 MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "model.npz"
 
@@ -24,6 +24,22 @@ FRIENDLY = {
     "is_https": "Uses https",
     "entropy": "Randomness of the characters",
     "risky_words": "Words like login / verify / secure / account",
+    "host_entropy": "Randomness of the domain name",
+    "host_digit_ratio": "Share of digits in the domain name",
+    "host_vowel_ratio": "Share of vowels in the domain name",
+    "path_length": "Length of the part after the domain",
+    "host_letter_ratio": "Share of letters in the domain name",
+    "host_length": "Length of the domain name",
+    "host_num_dots": "Number of dots in the domain name",
+    "host_hyphens": "Number of hyphens in the domain name",
+    "extra_subdomains": "Subdomains in front of the main name (besides www)",
+}
+
+# well-known link shorteners: they hide where the link really goes
+SHORTENERS = {
+    "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "v.gd", "buff.ly",
+    "rebrand.ly", "cutt.ly", "shorturl.at", "t.ly", "rb.gy", "tiny.cc", "bl.ink",
+    "lnkd.in", "s.id", "shorte.st", "adf.ly", "soo.gd", "clck.ru", "qr.ae",
 }
 
 
@@ -46,7 +62,7 @@ def sigmoid(z):
 
 def score_url(url, model):
     """f(x) = g(w . x + b), plus each feature's contribution w_j * x_scaled_j."""
-    feats = url_features(url)
+    feats = url_features_v2(url)
     x = np.array([feats[c] for c in model["columns"]], dtype=float)
     x_scaled = (x - model["mean"]) / model["std"]          # same scaling as training
     contrib = model["w"] * x_scaled                         # reason score of feature j
@@ -61,12 +77,31 @@ def score_url(url, model):
     }
 
 
-def risk_label(p, threshold):
+def is_short_link(url):
+    """True when the host is a known link shortener (a simple rule, no learning)."""
+    from urllib.parse import urlparse
+    u = str(url).strip()
+    host = (urlparse(u if "://" in u else "http://" + u).hostname or "").lower()
+    if host.startswith("www."):
+        host = host[4:]
+    return host in SHORTENERS
+
+
+LEVELS = ["Low risk", "Medium risk", "High risk"]
+
+
+def risk_label(p, threshold, short_link=False):
+    """High at or above the alert threshold, Medium from half of it, otherwise Low.
+    A short link moves the label up one level, because its destination is hidden."""
     if p >= threshold:
-        return "High risk"
-    if p >= threshold / 2:
-        return "Medium risk"
-    return "Low risk"
+        i = 2
+    elif p >= threshold / 2:
+        i = 1
+    else:
+        i = 0
+    if short_link:
+        i = min(i + 1, 2)
+    return LEVELS[i]
 
 
 def top_reasons(result, n=3):

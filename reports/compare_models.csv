@@ -1,0 +1,5 @@
+model,features,alert_line,precision,recall,FP,FN,cost(5*FN+FP),deep_links_flagged,deep_link_FPR,phishing_caught
+v1_baseline,15,0.15,0.8961,0.9869,2299,264,3619,30/30,1.0,30/30
+v2_host_path,17,0.15,0.9012,0.9862,2173,278,3563,30/30,1.0,30/30
+v2_no_https,16,0.2,0.6723,0.9006,8821,1997,18806,30/30,1.0,24/30
+v3_host_only,12,0.3,0.9057,0.8883,1860,2244,13080,8/30,0.267,27/30

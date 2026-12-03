@@ -1,8 +1,8 @@
+# Data files: kept out of git, except the small limitations test set
+data/*
+!data/limitations_test.csv
 
-# Data files
-data/
-
-# Trained models
+# Old pickled models (the .npz models are tiny and are committed)
 models/*.pkl
 
 # Environment variables and secrets

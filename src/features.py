@@ -46,3 +46,37 @@ def url_features(url: str) -> dict:
         "entropy": entropy(url),
         "risky_words": sum(w in low for w in RISKY_WORDS),
     }
+
+
+# ================= Part A: host / path split =================
+VOWELS = set("aeiou")
+
+
+def url_features_v2(url: str) -> dict:
+    """All the old features (so old models keep working) plus host-only features and path length.
+
+    host  = the part after :// and before the first /   (e.g. www.github.com)
+    core  = the host without a leading "www."           (e.g. github.com)
+    path  = everything after the host                    (e.g. /pallets/flask/blob/main/app.py?x=1)
+
+    The host features use `core`, because in the training data almost every legitimate site starts
+    with www., so "has www" would only teach the model a data-collection habit.
+    """
+    feats = url_features(url)                      # old features, unchanged
+    url = str(url).strip()
+    parsed = urlparse(url if "://" in url else "http://" + url)
+    host = (parsed.hostname or "").lower()
+    core = host[4:] if host.startswith("www.") else host
+    letters = [ch for ch in core if ch.isalpha()]
+    has_ip = bool(IP_RE.match(host))
+
+    feats["host_entropy"] = entropy(core)
+    feats["host_digit_ratio"] = sum(ch.isdigit() for ch in core) / max(len(core), 1)
+    feats["host_vowel_ratio"] = sum(ch in VOWELS for ch in letters) / max(len(letters), 1)
+    feats["host_letter_ratio"] = len(letters) / max(len(core), 1)
+    feats["host_length"] = len(core)
+    feats["host_num_dots"] = core.count(".")
+    feats["host_hyphens"] = core.count("-")
+    feats["extra_subdomains"] = 0 if has_ip else max(len(core.split(".")) - 2, 0)   # subdomains beyond www
+    feats["path_length"] = len(parsed.path) + len(parsed.params) + len(parsed.query) + len(parsed.fragment)
+    return feats
